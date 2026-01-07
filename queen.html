@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>N-Queens GA - Real Animation</title>
+<style>
+    :root {
+        --cell-size: 60px;
+        --board-size: 8;
+        --animation-speed: 0.5s;
+    }
+
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #0f172a, #1e293b);
+        color: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+    }
+
+    .container {
+        max-width: 1000px;
+        width: 100%;
+    }
+
+    h1 {
+        margin: 20px 0;
+        color: #38bdf8;
+        text-align: center;
+        font-size: 2.5rem;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .board-container {
+        position: relative;
+        width: calc(var(--board-size) * var(--cell-size));
+        height: calc(var(--board-size) * var(--cell-size));
+        margin: 20px auto;
+    }
+
+    #board {
+        display: grid;
+        grid-template-columns: repeat(var(--board-size), var(--cell-size));
+        grid-template-rows: repeat(var(--board-size), var(--cell-size));
+        border: 4px solid #38bdf8;
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(56, 189, 248, 0.3);
+        background: #1e293b;
+        position: absolute;
+        top: 0;
+        left: 0;
+    }
+
+    .cell {
+        width: var(--cell-size);
+        height: var(--cell-size);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+
+    .white { background: #e5e7eb; }
+    .black { background: #334155; }
+
+    .queen-container {
+        position: absolute;
+        width: var(--cell-size);
+        height: var(--cell-size);
+        z-index: 10;
+        transition: all var(--animation-speed) cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .queen {
+        font-size: 32px;
+        color: #ef4444;
+        text-shadow: 0 2px 8px rgba(239, 68, 68, 0.5);
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        transition: all var(--animation-speed) cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .queen.moving {
+        animation: pulse 0.5s ease-in-out infinite alternate;
+    }
+
+    .queen.new {
+        animation: appear 0.3s ease-out;
+    }
+
+    .queen.removing {
+        animation: disappear 0.3s ease-in forwards;
+    }
+
+    .trail {
+        position: absolute;
+        width: 4px;
+        height: 4px;
+        background: rgba(239, 68, 68, 0.6);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 5;
+    }
+
+    .move-info {
+        position: absolute;
+        background: rgba(30, 41, 59, 0.9);
+        border: 2px solid #38bdf8;
+        border-radius: 8px;
+        padding: 10px;
+        font-size: 12px;
+        color: white;
+        z-index: 20;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+
+    .move-info.visible {
+        opacity: 1;
+    }
+
+    @keyframes pulse {
+        0% { transform: translate(-50%, -50%) scale(1); }
+        100% { transform: translate(-50%, -50%) scale(1.2); }
+    }
+
+    @keyframes appear {
+        0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+        70% { transform: translate(-50%, -50%) scale(1.3); }
+        100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+
+    @keyframes disappear {
+        0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        100% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+    }
+
+    .controls-panel {
+        background: rgba(30, 41, 59, 0.8);
+        border-radius: 12px;
+        padding: 25px;
+        border: 2px solid #475569;
+        margin-top: 30px;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .stat-box {
+        background: rgba(15, 23, 42, 0.5);
+        border-radius: 8px;
+        padding: 15px;
+        text-align: center;
+        border-left: 4px solid #38bdf8;
+    }
+
+    .stat-value {
+        font-size: 24px;
+        font-weight: bold;
+        color: #38bdf8;
+        margin: 5px 0;
+    }
+
+    .stat-label {
+        font-size: 12px;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .control-buttons {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 10px;
+        margin: 20px 0;
+    }
+
+    .btn {
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        background: #475569;
+        color: white;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+    }
+
+    .btn-success {
+        background: linear-gradient(135deg, #10b981, #059669);
+    }
+
+    .btn-warning {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+    }
+
+    .btn-danger {
+        background: linear-gradient(135deg, #ef4444, #dc2626);
+    }
+
+    .btn-active {
+        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.5);
+    }
+
+    .speed-control {
+        background: rgba(15, 23, 42, 0.5);
+        border-radius: 8px;
+        padding: 20px;
+        margin: 20px 0;
+    }
+
+    .slider-container {
+        margin: 15px 0;
+    }
+
+    input[type="range"] {
+        width: 100%;
+        height: 8px;
+        border-radius: 4px;
+        background: #334155;
+        outline: none;
+        -webkit-appearance: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #38bdf8;
+        cursor: pointer;
+        border: 2px solid white;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+
+    .log-container {
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 20px;
+        height: 200px;
+        overflow-y: auto;
+        font-family: 'Consolas', monospace;
+        font-size: 12px;
+    }
+
+    .log-entry {
+        padding: 4px 8px;
+        margin: 2px 0;
+        border-radius: 4px;
+        background: rgba(255,255,255,0.05);
+    }
+
+    .log-entry.move { color: #38bdf8; }
+    .log-entry.mutation { color: #10b981; }
+    .log-entry.crossover { color: #f59e0b; }
+    .log-entry.solution { color: #ef4444; }
+
+    .highlight {
+        box-shadow: inset 0 0 0 3px rgba(56, 189, 248, 0.5);
+        animation: highlight 0.5s ease-out;
+    }
+
+    @keyframes highlight {
+        0% { box-shadow: inset 0 0 0 0 rgba(56, 189, 248, 0); }
+        50% { box-shadow: inset 0 0 0 10px rgba(56, 189, 248, 0.5); }
+        100% { box-shadow: inset 0 0 0 3px rgba(56, 189, 248, 0.5); }
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>♛ N-Queens GA - Real Time Animation</h1>
+    
+    <div class="board-container">
+        <div id="board"></div>
+        <div id="queensContainer"></div>
+    </div>
+    
+    <div class="controls-panel">
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-label">Generation</div>
+                <div id="genValue" class="stat-value">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Conflicts</div>
+                <div id="conflictValue" class="stat-value">-</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Mutations</div>
+                <div id="mutationCount" class="stat-value">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Crossovers</div>
+                <div id="crossoverCount" class="stat-value">0</div>
+            </div>
+        </div>
+        
+        <div class="control-buttons">
+            <button class="btn btn-primary" onclick="startAlgorithm()">
+                <span>▶</span> Start
+            </button>
+            <button class="btn btn-warning" onclick="pauseResume()" id="pauseBtn">
+                <span>⏸</span> Pause
+            </button>
+            <button class="btn btn-success" onclick="stepForward()">
+                <span>⏭</span> Step
+            </button>
+            <button class="btn" onclick="toggleAnimations()" id="animBtn">
+                <span>✨</span> Animations
+            </button>
+            <button class="btn" onclick="showMoves()" id="movesBtn">
+                <span>👁</span> Moves
+            </button>
+            <button class="btn btn-danger" onclick="resetAlgorithm()">
+                <span>🔄</span> Reset
+            </button>
+        </div>
+        
+        <div class="speed-control">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                <span>Animation Speed:</span>
+                <span id="speedValue">Normal</span>
+            </div>
+            <input type="range" min="50" max="2000" value="500" id="speedSlider">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: #94a3b8;">
+                <span>Slow</span>
+                <span>Normal</span>
+                <span>Fast</span>
+            </div>
+        </div>
+        
+        <div class="log-container" id="log"></div>
+    </div>
+</div>
+
+<script>
+// -------------------------------
+// پارامترها
+// -------------------------------
+const N = 8;
+const POP_SIZE = 100;
+const MUTATION_RATE = 0.15;
+const MAX_GENERATIONS = 5000;
+
+// -------------------------------
+// متغیرهای حالت
+// -------------------------------
+let population = [];
+let generation = 0;
+let isRunning = false;
+let isPaused = false;
+let animationsEnabled = true;
+let showMoveDetails = false;
+let animationSpeed = 500; // ms
+let mutationCount = 0;
+let crossoverCount = 0;
+let algorithmTimer = null;
+let currentQueens = new Map(); // Map: column -> queen element
+
+// -------------------------------
+// عناصر DOM
+// -------------------------------
+const board = document.getElementById("board");
+const queensContainer = document.getElementById("queensContainer");
+const genValue = document.getElementById("genValue");
+const conflictValue = document.getElementById("conflictValue");
+const mutationCountEl = document.getElementById("mutationCount");
+const crossoverCountEl = document.getElementById("crossoverCount");
+const speedSlider = document.getElementById("speedSlider");
+const speedValue = document.getElementById("speedValue");
+const log = document.getElementById("log");
+
+// -------------------------------
+// ایجاد صفحه شطرنج
+// -------------------------------
+function createBoard() {
+    board.innerHTML = "";
+    for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+            const cell = document.createElement("div");
+            cell.className = `cell ${(r + c) % 2 === 0 ? 'white' : 'black'}`;
+            cell.dataset.row = r;
+            cell.dataset.col = c;
+            board.appendChild(cell);
+        }
+    }
+}
+
+// -------------------------------
+// تابع برازندگی
+// -------------------------------
+function fitness(individual) {
+    let conflicts = 0;
+    for (let i = 0; i < N; i++) {
+        for (let j = i + 1; j < N; j++) {
+            if (individual[i] === individual[j] ||
+                Math.abs(individual[i] - individual[j]) === Math.abs(i - j)) {
+                conflicts++;
+            }
+        }
+    }
+    return conflicts;
+}
+
+// -------------------------------
+// سیستم انیمیشن وزیرها
+// -------------------------------
+async function animateQueens(newIndividual, previousIndividual = null) {
+    if (!animationsEnabled) {
+        // بدون انیمیشن
+        drawQueensDirect(newIndividual);
+        return Promise.resolve();
+    }
+    
+    const moves = [];
+    const promises = [];
+    
+    // شناسایی تغییرات
+    for (let col = 0; col < N; col++) {
+        const newRow = newIndividual[col];
+        const oldRow = previousIndividual ? previousIndividual[col] : null;
+        
+        if (oldRow !== null && oldRow !== undefined && oldRow !== newRow) {
+            // وزیر حرکت کرده
+            moves.push({ col, from: oldRow, to: newRow });
+            
+            if (currentQueens.has(col)) {
+                const queen = currentQueens.get(col);
+                promises.push(moveQueen(queen, col, oldRow, newRow));
+            }
+        } else if (!currentQueens.has(col)) {
+            // وزیر جدید
+            promises.push(createQueen(col, newRow));
+        }
+    }
+    
+    // حذف وزیرهای اضافی
+    for (const [col, queen] of currentQueens) {
+        if (newIndividual[col] === undefined) {
+            promises.push(removeQueen(queen));
+        }
+    }
+    
+    // نمایش اطلاعات حرکات
+    if (moves.length > 0) {
+        addLog(`♛ ${moves.length} queen(s) moved`, 'move');
+        moves.forEach(move => {
+            addLog(`  Column ${move.col}: Row ${move.from} → ${move.to}`, 'move');
+        });
+    }
+    
+    return Promise.all(promises);
+}
+
+function createQueen(col, row) {
+    return new Promise(resolve => {
+        const queenContainer = document.createElement("div");
+        queenContainer.className = "queen-container";
+        queenContainer.style.left = `${col * 60}px`;
+        queenContainer.style.top = `${row * 60}px`;
+        
+        const queen = document.createElement("div");
+        queen.className = "queen new";
+        queen.textContent = "♛";
+        queenContainer.appendChild(queen);
+        
+        queensContainer.appendChild(queenContainer);
+        currentQueens.set(col, queenContainer);
+        
+        setTimeout(() => {
+            queen.classList.remove('new');
+            resolve();
+        }, 300);
+    });
+}
+
+function moveQueen(queenElement, col, fromRow, toRow) {
+    return new Promise(resolve => {
+        // نشانه‌گذاری به عنوان در حال حرکت
+        const queen = queenElement.querySelector('.queen');
+        queen.classList.add('moving');
+        
+        // ایجاد رد پا
+        createTrail(col, fromRow, toRow);
+        
+        // محاسبه مسیر حرکت
+        const fromX = col * 60;
+        const fromY = fromRow * 60;
+        const toX = col * 60;
+        const toY = toRow * 60;
+        
+        // اعمال انیمیشن
+        queenElement.style.transition = `all ${animationSpeed}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+        queenElement.style.left = `${toX}px`;
+        queenElement.style.top = `${toY}px`;
+        
+        // اطلاعات حرکت
+        if (showMoveDetails) {
+            showMoveInfo(col, fromRow, toRow, fromX, fromY, toX, toY);
+        }
+        
+        // پایان انیمیشن
+        setTimeout(() => {
+            queen.classList.remove('moving');
+            resolve();
+        }, animationSpeed);
+    });
+}
+
+function removeQueen(queenElement) {
+    return new Promise(resolve => {
+        const queen = queenElement.querySelector('.queen');
+        queen.classList.add('removing');
+        
+        setTimeout(() => {
+            queenElement.remove();
+            resolve();
+        }, 300);
+    });
+}
+
+function createTrail(col, fromRow, toRow) {
+    if (!animationsEnabled) return;
+    
+    const steps = 10;
+    const fromX = col * 60 + 30;
+    const fromY = fromRow * 60 + 30;
+    const toX = col * 60 + 30;
+    const toY = toRow * 60 + 30;
+    
+    for (let i = 0; i < steps; i++) {
+        const progress = i / (steps - 1);
+        const x = fromX + (toX - fromX) * progress;
+        const y = fromY + (toY - fromY) * progress;
+        
+        const trail = document.createElement("div");
+        trail.className = "trail";
+        trail.style.left = `${x - 2}px`;
+        trail.style.top = `${y - 2}px`;
+        trail.style.opacity = 1 - (i / steps);
+        
+        queensContainer.appendChild(trail);
+        
+        setTimeout(() => {
+            trail.style.transition = 'opacity 1s';
+            trail.style.opacity = '0';
+            setTimeout(() => trail.remove(), 1000);
+        }, i * 50);
+    }
+}
+
+function showMoveInfo(col, fromRow, toRow, fromX, fromY, toX, toY) {
+    const info = document.createElement("div");
+    info.className = "move-info";
+    info.style.left = `${(fromX + toX) / 2}px`;
+    info.style.top = `${(fromY + toY) / 2 - 40}px`;
+    info.textContent = `Col ${col}: ${fromRow}→${toRow}`;
+    
+    queensContainer.appendChild(info);
+    
+    setTimeout(() => info.classList.add('visible'), 10);
+    setTimeout(() => {
+        info.classList.remove('visible');
+        setTimeout(() => info.remove(), 300);
+    }, animationSpeed);
+}
+
+function drawQueensDirect(individual) {
+    // پاک کردن وزیرهای قبلی
+    currentQueens.forEach(queen => queen.remove());
+    currentQueens.clear();
+    
+    // ایجاد وزیرهای جدید
+    individual.forEach((row, col) => {
+        createQueen(col, row);
+    });
+}
+
+// -------------------------------
+// توابع الگوریتم ژنتیک
+// -------------------------------
+function randomIndividual() {
+    return Array.from({length: N}, () => Math.floor(Math.random() * N));
+}
+
+function selection(population) {
+    const tournament = [];
+    for (let i = 0; i < 5; i++) {
+        tournament.push(population[Math.floor(Math.random() * population.length)]);
+    }
+    return tournament.sort((a, b) => fitness(a) - fitness(b))[0];
+}
+
+function crossover(parent1, parent2) {
+    const point = Math.floor(Math.random() * (N - 2)) + 1;
+    const child = [...parent1.slice(0, point), ...parent2.slice(point)];
+    
+    crossoverCount++;
+    crossoverCountEl.textContent = crossoverCount;
+    addLog(`🔀 Crossover at point ${point}`, 'crossover');
+    
+    return child;
+}
+
+function mutate(individual) {
+    if (Math.random() < MUTATION_RATE) {
+        const col = Math.floor(Math.random() * N);
+        const oldValue = individual[col];
+        const newValue = Math.floor(Math.random() * N);
+        
+        individual[col] = newValue;
+        mutationCount++;
+        mutationCountEl.textContent = mutationCount;
+        
+        addLog(`🧬 Mutation at column ${col}: ${oldValue} → ${newValue}`, 'mutation');
+        return true;
+    }
+    return false;
+}
+
+// -------------------------------
+// کنترل سرعت
+// -------------------------------
+speedSlider.addEventListener('input', function() {
+    animationSpeed = parseInt(this.value);
+    
+    if (animationSpeed > 1000) {
+        speedValue.textContent = 'Very Slow';
+    } else if (animationSpeed > 500) {
+        speedValue.textContent = 'Slow';
+    } else if (animationSpeed > 200) {
+        speedValue.textContent = 'Normal';
+    } else if (animationSpeed > 100) {
+        speedValue.textContent = 'Fast';
+    } else {
+        speedValue.textContent = 'Very Fast';
+    }
+    
+    // به‌روزرسانی سرعت انیمیشن CSS
+    document.documentElement.style.setProperty('--animation-speed', `${animationSpeed}ms`);
+});
+
+// -------------------------------
+// لاگ
+// -------------------------------
+function addLog(message, type = 'info') {
+    const entry = document.createElement("div");
+    entry.className = `log-entry ${type}`;
+    entry.textContent = `[Gen ${generation}] ${message}`;
+    log.appendChild(entry);
+    log.scrollTop = log.scrollHeight;
+}
+
+// -------------------------------
+// کنترل الگوریتم
+// -------------------------------
+let previousBest = null;
+
+async function runGeneration() {
+    if (!isRunning || isPaused) return;
+    
+    // ذخیره بهترین قبلی برای انیمیشن
+    const currentBest = population.sort((a, b) => fitness(a) - fitness(b))[0];
+    
+    // انیمیشن تغییرات
+    await animateQueens(currentBest, previousBest);
+    previousBest = [...currentBest];
+    
+    // به‌روزرسانی نمایش
+    const conflicts = fitness(currentBest);
+    genValue.textContent = generation;
+    conflictValue.textContent = conflicts;
+    conflictValue.style.color = conflicts === 0 ? '#10b981' : 
+                               conflicts <= 2 ? '#f59e0b' : '#ef4444';
+    
+    // بررسی پایان
+    if (conflicts === 0) {
+        addLog('🎉 SOLUTION FOUND!', 'solution');
+        highlightSolution();
+        isRunning = false;
+        clearTimeout(algorithmTimer);
+        return;
+    }
+    
+    if (generation >= MAX_GENERATIONS) {
+        addLog('⏰ Max generations reached', 'solution');
+        isRunning = false;
+        clearTimeout(algorithmTimer);
+        return;
+    }
+    
+    // ایجاد جمعیت جدید
+    const newPopulation = population.slice(0, 10);
+    
+    while (newPopulation.length < POP_SIZE) {
+        const parent1 = selection(population);
+        const parent2 = selection(population);
+        const child = crossover(parent1, parent2);
+        mutate(child);
+        newPopulation.push(child);
+    }
+    
+    population = newPopulation;
+    generation++;
+    
+    // اجرای نسل بعدی
+    if (animationsEnabled) {
+        // با تاخیر برای دیدن انیمیشن
+        algorithmTimer = setTimeout(runGeneration, animationSpeed + 100);
+    } else {
+        // بدون تاخیر
+        algorithmTimer = setTimeout(runGeneration, 50);
+    }
+}
+
+async function startAlgorithm() {
+    if (isRunning) return;
+    
+    isRunning = true;
+    isPaused = false;
+    
+    if (population.length === 0) {
+        population = Array.from({length: POP_SIZE}, randomIndividual);
+        addLog('🚀 Algorithm started with initial population', 'info');
+    } else {
+        addLog('▶ Algorithm resumed', 'info');
+    }
+    
+    await runGeneration();
+}
+
+function pauseResume() {
+    if (!isRunning) return;
+    
+    isPaused = !isPaused;
+    const pauseBtn = document.getElementById('pauseBtn');
+    
+    if (isPaused) {
+        pauseBtn.innerHTML = '<span>▶</span> Resume';
+        addLog('⏸ Algorithm paused', 'info');
+        clearTimeout(algorithmTimer);
+    } else {
+        pauseBtn.innerHTML = '<span>⏸</span> Pause';
+        addLog('▶ Algorithm resumed', 'info');
+        runGeneration();
+    }
+}
+
+async function stepForward() {
+    if (isRunning && !isPaused) return;
+    
+    if (population.length === 0) {
+        population = Array.from({length: POP_SIZE}, randomIndividual);
+        previousBest = null;
+    }
+    
+    isRunning = true;
+    
+    const currentBest = population.sort((a, b) => fitness(a) - fitness(b))[0];
+    
+    // انیمیشن
+    await animateQueens(currentBest, previousBest);
+    previousBest = [...currentBest];
+    
+    // به‌روزرسانی نمایش
+    const conflicts = fitness(currentBest);
+    genValue.textContent = generation;
+    conflictValue.textContent = conflicts;
+    
+    addLog(`👣 Step forward to generation ${generation}`, 'info');
+    
+    // ایجاد جمعیت جدید
+    const newPopulation = population.slice(0, 10);
+    
+    while (newPopulation.length < POP_SIZE) {
+        const parent1 = selection(population);
+        const parent2 = selection(population);
+        const child = crossover(parent1, parent2);
+        mutate(child);
+        newPopulation.push(child);
+    }
+    
+    population = newPopulation;
+    generation++;
+}
+
+function toggleAnimations() {
+    animationsEnabled = !animationsEnabled;
+    const animBtn = document.getElementById('animBtn');
+    
+    if (animationsEnabled) {
+        animBtn.classList.add('btn-active');
+        animBtn.innerHTML = '<span>✨</span> Anim On';
+        addLog('✨ Animations enabled', 'info');
+    } else {
+        animBtn.classList.remove('btn-active');
+        animBtn.innerHTML = '<span>✨</span> Anim Off';
+        addLog('✨ Animations disabled', 'info');
+    }
+}
+
+function showMoves() {
+    showMoveDetails = !showMoveDetails;
+    const movesBtn = document.getElementById('movesBtn');
+    
+    if (showMoveDetails) {
+        movesBtn.classList.add('btn-active');
+        movesBtn.innerHTML = '<span>👁</span> Moves On';
+        addLog('👁 Move details enabled', 'info');
+    } else {
+        movesBtn.classList.remove('btn-active');
+        movesBtn.innerHTML = '<span>👁</span> Moves Off';
+        addLog('👁 Move details disabled', 'info');
+    }
+}
+
+function resetAlgorithm() {
+    isRunning = false;
+    isPaused = false;
+    clearTimeout(algorithmTimer);
+    
+    generation = 0;
+    population = [];
+    previousBest = null;
+    mutationCount = 0;
+    crossoverCount = 0;
+    
+    currentQueens.forEach(queen => queen.remove());
+    currentQueens.clear();
+    
+    genValue.textContent = "0";
+    conflictValue.textContent = "-";
+    mutationCountEl.textContent = "0";
+    crossoverCountEl.textContent = "0";
+    
+    log.innerHTML = '<div class="log-entry">🔄 Algorithm reset</div>';
+    
+    createBoard();
+    addLog('🔄 Algorithm reset and ready', 'info');
+}
+
+function highlightSolution() {
+    currentQueens.forEach(queen => {
+        const queenIcon = queen.querySelector('.queen');
+        queenIcon.style.color = '#10b981';
+        queenIcon.style.textShadow = '0 0 20px #10b981';
+        queenIcon.style.animation = 'pulse 0.5s ease-in-out infinite';
+    });
+}
+
+// -------------------------------
+// راه‌اندازی اولیه
+// -------------------------------
+document.addEventListener('DOMContentLoaded', () => {
+    createBoard();
+    addLog('💡 Click Start to begin the algorithm', 'info');
+    addLog('💡 Use Step for manual control', 'info');
+    addLog('💡 Adjust speed slider for faster/slower animations', 'info');
+});
+
+// کلیدهای میانبر
+document.addEventListener('keydown', (e) => {
+    if (e.key === ' ') {
+        e.preventDefault();
+        pauseResume();
+    } else if (e.key === 'ArrowRight' && !isRunning) {
+        stepForward();
+    } else if (e.key === 'r' || e.key === 'R') {
+        resetAlgorithm();
+    }
+});
+</script>
+</body>
+</html>
